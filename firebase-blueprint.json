@@ -1,0 +1,102 @@
+{
+  "entities": {
+    "CoupleNames": {
+      "title": "CoupleNames",
+      "description": "Shared display names for the couple stored in config/nomes",
+      "type": "object",
+      "properties": {
+        "a": { "type": "string" },
+        "b": { "type": "string" },
+        "updatedBySlot": { "type": "string", "enum": ["a", "b"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["a", "b", "updatedBySlot", "updatedAt"]
+    },
+    "Missao": {
+      "title": "Missao",
+      "description": "Shared map mission between the two authorized partners",
+      "type": "object",
+      "properties": {
+        "titulo": { "type": "string" },
+        "descricao": { "type": "string" },
+        "tipo": { "type": "string", "enum": ["COMIDA", "PASSEIO", "SURPRESA", "PRESENTE", "TAREFA", "OUTRO"] },
+        "importancia": { "type": "string", "enum": ["principal", "opcional"] },
+        "prazo": { "type": "string" },
+        "repeticao": { "type": "string", "enum": ["nenhuma", "semanal"] },
+        "recompensa": { "type": "integer" },
+        "de": { "type": "string", "enum": ["a", "b"] },
+        "para": { "type": "string", "enum": ["a", "b"] },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "bairro": { "type": "string" },
+        "regiao": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "done", "approved", "declined"] },
+        "foto": { "type": "string" },
+        "updatedBySlot": { "type": "string", "enum": ["a", "b"] },
+        "createdByUid": { "type": "string" },
+        "criadoEm": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "completedAt": { "type": "string", "format": "date-time" },
+        "approvedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "titulo", "descricao", "tipo", "importancia", "repeticao", "recompensa",
+        "de", "para", "x", "y", "bairro", "regiao", "status",
+        "updatedBySlot", "createdByUid", "criadoEm", "updatedAt"
+      ]
+    },
+    "Premio": {
+      "title": "Premio",
+      "description": "Shared reward offered by one partner to the other",
+      "type": "object",
+      "properties": {
+        "titulo": { "type": "string" },
+        "custo": { "type": "integer" },
+        "oferecidoPor": { "type": "string", "enum": ["a", "b"] },
+        "createdByUid": { "type": "string" },
+        "criadoEm": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titulo", "custo", "oferecidoPor", "createdByUid", "criadoEm", "updatedAt"]
+    },
+    "Resgate": {
+      "title": "Resgate",
+      "description": "Shared reward redemption record",
+      "type": "object",
+      "properties": {
+        "premioId": { "type": "string" },
+        "premioTitulo": { "type": "string" },
+        "custo": { "type": "integer" },
+        "oferecidoPor": { "type": "string", "enum": ["a", "b"] },
+        "resgatadoPor": { "type": "string", "enum": ["a", "b"] },
+        "status": { "type": "string", "enum": ["waiting", "delivered"] },
+        "updatedBySlot": { "type": "string", "enum": ["a", "b"] },
+        "createdByUid": { "type": "string" },
+        "criadoEm": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "premioId", "premioTitulo", "custo", "oferecidoPor", "resgatadoPor",
+        "status", "updatedBySlot", "createdByUid", "criadoEm", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/config/nomes": {
+      "schema": { "$ref": "#/entities/CoupleNames" },
+      "description": "Couple display names (a and b)"
+    },
+    "/missoes/{missionId}": {
+      "schema": { "$ref": "#/entities/Missao" },
+      "description": "Shared real-time missions"
+    },
+    "/premios/{rewardId}": {
+      "schema": { "$ref": "#/entities/Premio" },
+      "description": "Shared rewards"
+    },
+    "/resgates/{redemptionId}": {
+      "schema": { "$ref": "#/entities/Resgate" },
+      "description": "Shared reward redemptions"
+    }
+  }
+}

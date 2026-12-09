@@ -1,0 +1,6 @@
+{
+  "name": "Nossas Missões",
+  "description": "App para casal criar e cumprir missões no mapa estilizado de São José dos Campos com pontos, conquistas e prêmios.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

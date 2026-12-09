@@ -1,0 +1,214 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isCoupleMember() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email is string &&
+             request.auth.token.email.lower() in [
+               'regisfpereira@yahoo.com.br',
+               'xeniainara@gmail.com'
+             ];
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlot(val) {
+      return val is string && val in ['a', 'b'];
+    }
+
+    function isValidConfigNomes(data) {
+      return data.a is string && data.a.size() >= 1 && data.a.size() <= 30 &&
+             data.b is string && data.b.size() >= 1 && data.b.size() <= 30 &&
+             isValidSlot(data.updatedBySlot) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMissao(data) {
+      return data.titulo is string && data.titulo.size() >= 1 && data.titulo.size() <= 40 &&
+             data.descricao is string && data.descricao.size() <= 200 &&
+             data.tipo is string && data.tipo in ['COMIDA', 'PASSEIO', 'SURPRESA', 'PRESENTE', 'TAREFA', 'OUTRO'] &&
+             data.importancia is string && data.importancia in ['principal', 'opcional'] &&
+             (!('prazo' in data) || data.prazo == null || (data.prazo is string && data.prazo.size() == 10 && data.prazo.matches('^\\d{4}-\\d{2}-\\d{2}$'))) &&
+             data.repeticao is string && data.repeticao in ['nenhuma', 'semanal'] &&
+             data.recompensa is int && data.recompensa >= 1 && data.recompensa <= 500 &&
+             isValidSlot(data.de) &&
+             isValidSlot(data.para) &&
+             data.de != data.para &&
+             (data.x is float || data.x is int) && data.x >= 0 && data.x <= 600 &&
+             (data.y is float || data.y is int) && data.y >= 0 && data.y <= 650 &&
+             data.bairro is string && data.bairro.size() >= 1 && data.bairro.size() <= 60 &&
+             data.regiao is string && data.regiao.size() >= 1 && data.regiao.size() <= 60 &&
+             data.status is string && data.status in ['pending', 'accepted', 'done', 'approved', 'declined'] &&
+             (!('foto' in data) || data.foto == null || (data.foto is string && data.foto.size() <= 716800)) &&
+             isValidSlot(data.updatedBySlot) &&
+             data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+             data.criadoEm is timestamp && data.criadoEm <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time &&
+             (!('completedAt' in data) || data.completedAt == null || (data.completedAt is timestamp && data.completedAt <= request.time)) &&
+             (!('approvedAt' in data) || data.approvedAt == null || (data.approvedAt is timestamp && data.approvedAt <= request.time));
+    }
+
+    function isValidPremio(data) {
+      return data.titulo is string && data.titulo.size() >= 1 && data.titulo.size() <= 50 &&
+             data.custo is int && data.custo >= 1 && data.custo <= 2000 &&
+             isValidSlot(data.oferecidoPor) &&
+             data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+             data.criadoEm is timestamp && data.criadoEm <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidResgate(data) {
+      return data.premioId is string && data.premioId.size() >= 1 && data.premioId.size() <= 128 &&
+             data.premioTitulo is string && data.premioTitulo.size() >= 1 && data.premioTitulo.size() <= 50 &&
+             data.custo is int && data.custo >= 1 && data.custo <= 2000 &&
+             isValidSlot(data.oferecidoPor) &&
+             isValidSlot(data.resgatadoPor) &&
+             data.oferecidoPor != data.resgatadoPor &&
+             data.status is string && data.status in ['waiting', 'delivered'] &&
+             isValidSlot(data.updatedBySlot) &&
+             data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+             data.criadoEm is timestamp && data.criadoEm <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /config/nomes {
+      allow get: if isCoupleMember();
+      allow list: if false;
+
+      allow create: if isCoupleMember() &&
+                       incoming().keys().hasAll(['a', 'b', 'updatedBySlot', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['a', 'b', 'updatedBySlot', 'updatedAt']) &&
+                       isValidConfigNomes(incoming());
+
+      allow update: if isCoupleMember() &&
+                       isValidConfigNomes(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['a', 'b', 'updatedBySlot', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    match /missoes/{missionId} {
+      allow get: if isCoupleMember() && isValidId(missionId);
+      allow list: if isCoupleMember();
+
+      allow create: if isCoupleMember() &&
+                       isValidId(missionId) &&
+                       incoming().keys().hasAll([
+                         'titulo', 'descricao', 'tipo', 'importancia', 'repeticao', 'recompensa',
+                         'de', 'para', 'x', 'y', 'bairro', 'regiao', 'status',
+                         'updatedBySlot', 'createdByUid', 'criadoEm', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'titulo', 'descricao', 'tipo', 'importancia', 'prazo', 'repeticao', 'recompensa',
+                         'de', 'para', 'x', 'y', 'bairro', 'regiao', 'status', 'foto',
+                         'updatedBySlot', 'createdByUid', 'criadoEm', 'updatedAt', 'completedAt', 'approvedAt'
+                       ]) &&
+                       incoming().createdByUid == request.auth.uid &&
+                       incoming().status == 'pending' &&
+                       isValidMissao(incoming());
+
+      allow update: if isCoupleMember() &&
+                       isValidId(missionId) &&
+                       isValidMissao(incoming()) &&
+                       incoming().de == existing().de &&
+                       incoming().para == existing().para &&
+                       incoming().recompensa == existing().recompensa &&
+                       incoming().createdByUid == existing().createdByUid &&
+                       incoming().criadoEm == existing().criadoEm &&
+                       existing().status != 'approved' &&
+                       existing().status != 'declined' && (
+                         (existing().status == 'pending' &&
+                          incoming().status in ['accepted', 'declined'] &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedBySlot', 'updatedAt'])) ||
+                         (existing().status == 'accepted' &&
+                          incoming().status == 'done' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'foto', 'completedAt', 'updatedBySlot', 'updatedAt'])) ||
+                         (existing().status == 'done' &&
+                          incoming().status == 'approved' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'approvedAt', 'updatedBySlot', 'updatedAt'])) ||
+                         (existing().status == 'done' &&
+                          incoming().status == 'accepted' &&
+                          (!('foto' in incoming()) || incoming().foto == null) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'foto', 'completedAt', 'updatedBySlot', 'updatedAt']))
+                       );
+
+      allow delete: if isCoupleMember() &&
+                       isValidId(missionId) &&
+                       existing().status != 'approved';
+    }
+
+    match /premios/{rewardId} {
+      allow get: if isCoupleMember() && isValidId(rewardId);
+      allow list: if isCoupleMember();
+
+      allow create: if isCoupleMember() &&
+                       isValidId(rewardId) &&
+                       incoming().keys().hasAll([
+                         'titulo', 'custo', 'oferecidoPor', 'createdByUid', 'criadoEm', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'titulo', 'custo', 'oferecidoPor', 'createdByUid', 'criadoEm', 'updatedAt'
+                       ]) &&
+                       incoming().createdByUid == request.auth.uid &&
+                       isValidPremio(incoming());
+
+      allow update: if false;
+
+      allow delete: if isCoupleMember() && isValidId(rewardId);
+    }
+
+    match /resgates/{redemptionId} {
+      allow get: if isCoupleMember() && isValidId(redemptionId);
+      allow list: if isCoupleMember();
+
+      allow create: if isCoupleMember() &&
+                       isValidId(redemptionId) &&
+                       incoming().keys().hasAll([
+                         'premioId', 'premioTitulo', 'custo', 'oferecidoPor', 'resgatadoPor',
+                         'status', 'updatedBySlot', 'createdByUid', 'criadoEm', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'premioId', 'premioTitulo', 'custo', 'oferecidoPor', 'resgatadoPor',
+                         'status', 'updatedBySlot', 'createdByUid', 'criadoEm', 'updatedAt'
+                       ]) &&
+                       incoming().createdByUid == request.auth.uid &&
+                       incoming().status == 'waiting' &&
+                       isValidResgate(incoming());
+
+      allow update: if isCoupleMember() &&
+                       isValidId(redemptionId) &&
+                       isValidResgate(incoming()) &&
+                       incoming().premioId == existing().premioId &&
+                       incoming().premioTitulo == existing().premioTitulo &&
+                       incoming().custo == existing().custo &&
+                       incoming().oferecidoPor == existing().oferecidoPor &&
+                       incoming().resgatadoPor == existing().resgatadoPor &&
+                       incoming().createdByUid == existing().createdByUid &&
+                       incoming().criadoEm == existing().criadoEm &&
+                       existing().status == 'waiting' &&
+                       incoming().status == 'delivered' &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedBySlot', 'updatedAt']);
+
+      allow delete: if false;
+    }
+  }
+}
